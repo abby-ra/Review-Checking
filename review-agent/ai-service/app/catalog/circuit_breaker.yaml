@@ -1,0 +1,124 @@
+# Equipment catalog: HV SF6 circuit breaker
+# - parameters: canonical keys the extractor must use, so the same parameter found on
+#   different pages (GTP, GA notes, rating plate, BOM, schematic) can be compared.
+# - required_documents: what a complete vendor submission must contain.
+# - required_parameters: values that must be explicitly stated (not "As per GA", not missing).
+# Edit this file to tune the review. Add new equipment by copying it (e.g. power_transformer.yaml).
+
+equipment_type: circuit_breaker
+label: HV SF6 Circuit Breaker
+
+parameters:
+  # General
+  - {key: manufacturer, label: "Manufacturer", kind: text}
+  - {key: type_designation, label: "Manufacturer's type designation", kind: text}
+  - {key: applicable_standards, label: "Applicable standards", kind: text}
+  - {key: breaker_type, label: "Type of breaker (live / dead tank)", kind: text}
+  - {key: installation, label: "Indoor / outdoor installation", kind: text}
+  - {key: number_of_poles, label: "Number of poles", kind: numeric, unit: ""}
+  - {key: breaks_per_pole, label: "Number of breaks per pole", kind: numeric, unit: ""}
+  # Ratings
+  - {key: rated_voltage, label: "Rated voltage", kind: numeric, unit: kV}
+  - {key: rated_frequency, label: "Rated frequency", kind: numeric, unit: Hz}
+  - {key: rated_normal_current, label: "Rated normal current", kind: numeric, unit: A}
+  - {key: rated_breaking_current, label: "Rated short-circuit breaking current (symmetrical)", kind: numeric, unit: kA}
+  - {key: dc_component, label: "DC component of breaking current", kind: numeric, unit: "%"}
+  - {key: rated_making_current, label: "Rated short-circuit making / peak withstand current", kind: numeric, unit: kAp}
+  - {key: rated_short_time_current, label: "Rated short-time withstand current", kind: numeric, unit: kA}
+  - {key: short_time_duration, label: "Duration of short-time current", kind: numeric, unit: s}
+  - {key: rated_operating_sequence, label: "Rated operating sequence / duty cycle", kind: text}
+  - {key: first_pole_to_clear_factor, label: "First-pole-to-clear factor", kind: numeric, unit: ""}
+  - {key: line_charging_breaking_current, label: "Line-charging breaking current", kind: numeric, unit: A}
+  - {key: capacitor_bank_breaking_current, label: "Single capacitor bank breaking current", kind: numeric, unit: A}
+  # Timings
+  - {key: break_time, label: "Rated break time", kind: numeric, unit: ms}
+  - {key: opening_time, label: "Opening time", kind: numeric, unit: ms}
+  - {key: closing_time, label: "Closing time", kind: numeric, unit: ms}
+  - {key: close_open_time, label: "Close-open time", kind: numeric, unit: ms}
+  - {key: pole_discrepancy_opening, label: "Pole discrepancy during opening", kind: numeric, unit: ms}
+  - {key: pole_discrepancy_closing, label: "Pole discrepancy during closing", kind: numeric, unit: ms}
+  - {key: dead_time_single_phase, label: "Minimum dead time, single-phase reclosing", kind: numeric, unit: ms}
+  - {key: dead_time_three_phase, label: "Minimum dead time, three-phase reclosing", kind: numeric, unit: ms}
+  - {key: auto_reclosing, label: "Auto-reclosing suitability (single / three phase)", kind: text}
+  # Insulation
+  - {key: lightning_impulse_withstand, label: "Lightning impulse withstand voltage", kind: numeric, unit: kVp}
+  - {key: switching_impulse_withstand, label: "Switching impulse withstand voltage", kind: numeric, unit: kVp}
+  - {key: power_frequency_withstand, label: "1-min power frequency withstand voltage", kind: numeric, unit: kV}
+  - {key: creepage_distance, label: "Total creepage distance", kind: numeric, unit: mm}
+  - {key: specific_creepage, label: "Specific creepage distance", kind: numeric, unit: mm/kV}
+  - {key: pollution_class, label: "Pollution class", kind: text}
+  - {key: insulator_material, label: "Insulator material / make", kind: text}
+  # Control & auxiliaries
+  - {key: trip_coil_voltage, label: "Trip coil rated voltage", kind: numeric, unit: V}
+  - {key: close_coil_voltage, label: "Close coil rated voltage", kind: numeric, unit: V}
+  - {key: trip_coils_per_pole, label: "Number of trip coils per pole", kind: numeric, unit: ""}
+  - {key: motor_voltage, label: "Spring-charging motor voltage", kind: numeric, unit: V}
+  - {key: motor_supply, label: "Spring-charging motor supply type (AC/DC, phases)", kind: text}
+  - {key: motor_power, label: "Spring-charging motor power", kind: numeric, unit: W}
+  - {key: spring_charging_time, label: "Spring charging time", kind: numeric, unit: s}
+  - {key: aux_contacts_no, label: "Spare auxiliary contacts NO", kind: numeric, unit: ""}
+  - {key: aux_contacts_nc, label: "Spare auxiliary contacts NC", kind: numeric, unit: ""}
+  - {key: aux_contact_rating, label: "Auxiliary contact continuous rating", kind: numeric, unit: A}
+  - {key: heater_supply, label: "Space heater supply", kind: text}
+  # SF6
+  - {key: sf6_rated_pressure, label: "SF6 rated filling pressure at 20 C", kind: numeric, unit: kg/cm2}
+  - {key: sf6_refill_pressure, label: "SF6 refill / first alarm pressure at 20 C", kind: numeric, unit: kg/cm2}
+  - {key: sf6_alarm_pressure, label: "SF6 low pressure alarm at 20 C", kind: numeric, unit: kg/cm2}
+  - {key: sf6_lockout_pressure, label: "SF6 lockout pressure at 20 C", kind: numeric, unit: kg/cm2}
+  - {key: sf6_quantity_per_pole, label: "SF6 quantity per pole", kind: numeric, unit: kg}
+  - {key: sf6_leakage_rate, label: "SF6 leakage rate", kind: numeric, unit: "%"}
+  # Mechanical / construction
+  - {key: main_contact_resistance, label: "Main contact resistance", kind: numeric, unit: µΩ}
+  - {key: mechanism_type, label: "Operating mechanism type", kind: text}
+  - {key: enclosure_material, label: "Mechanism / control cabinet enclosure material", kind: text}
+  - {key: enclosure_ip, label: "Enclosure degree of protection", kind: text}
+  - {key: paint_shade, label: "Paint shade", kind: text}
+  - {key: galvanising_thickness, label: "Galvanising thickness of structure / ferrous parts", kind: numeric, unit: µm}
+  - {key: terminal_pad_material, label: "Terminal pad material", kind: text}
+  - {key: terminal_pad_thickness, label: "Terminal pad thickness", kind: numeric, unit: mm}
+  - {key: terminal_static_load, label: "Rated static terminal load", kind: numeric, unit: N}
+  - {key: phase_spacing, label: "Phase-to-phase centre spacing", kind: numeric, unit: mm}
+  - {key: mechanism_height_above_plinth, label: "Operating mechanism height above plinth", kind: numeric, unit: mm}
+  - {key: overall_height, label: "Overall height", kind: numeric, unit: mm}
+  - {key: total_weight, label: "Total weight incl. SF6 and structure", kind: numeric, unit: kg}
+  - {key: foundation_bolt_size, label: "Foundation bolt size", kind: text}
+  # Site conditions
+  - {key: max_ambient_temperature, label: "Maximum ambient temperature", kind: numeric, unit: °C}
+  - {key: min_ambient_temperature, label: "Minimum ambient temperature", kind: numeric, unit: °C}
+  - {key: altitude, label: "Altitude", kind: numeric, unit: m}
+  - {key: relative_humidity, label: "Maximum relative humidity", kind: numeric, unit: "%"}
+  - {key: seismic_level, label: "Seismic acceleration", kind: numeric, unit: g}
+  - {key: wind_speed, label: "Design wind speed", kind: numeric, unit: m/s}
+
+required_documents:
+  - {type: GTP, label: Guaranteed Technical Particulars, severity: MANDATORY}
+  - {type: GA_DRAWING, label: General arrangement drawing, severity: MANDATORY}
+  - {type: SCHEMATIC, label: Control / wiring schematic, severity: MANDATORY}
+  - {type: BOM, label: Bill of materials, severity: MANDATORY}
+  - {type: RATING_PLATE, label: Rating plate drawing, severity: MANDATORY}
+  - {type: SUPPORT_STRUCTURE, label: Support structure drawing, severity: MANDATORY}
+  - {type: QAP, label: Quality assurance plan (QAP), severity: MANDATORY}
+  - {type: TEST_REPORT, label: Routine / type test reports, severity: MANDATORY}
+  - {type: TERMINAL_CONNECTOR, label: Terminal connector drawing, severity: ADVISORY}
+
+required_parameters:
+  - rated_voltage
+  - rated_normal_current
+  - rated_breaking_current
+  - rated_short_time_current
+  - rated_operating_sequence
+  - break_time
+  - closing_time
+  - lightning_impulse_withstand
+  - power_frequency_withstand
+  - creepage_distance
+  - dead_time_single_phase
+  - dead_time_three_phase
+  - sf6_rated_pressure
+  - sf6_alarm_pressure
+  - sf6_lockout_pressure
+  - motor_voltage
+  - galvanising_thickness
+  - terminal_static_load
+  - wind_speed
+  - seismic_level

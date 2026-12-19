@@ -1,0 +1,159 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum DocumentKind {
+  VENDOR
+  DESIGN_BASIS
+}
+
+enum ReviewStatus {
+  QUEUED
+  PROCESSING
+  DONE
+  FAILED
+}
+
+enum Severity {
+  MANDATORY
+  ADVISORY
+}
+
+enum FindingStatus {
+  DRAFT
+  ACCEPTED
+  REJECTED
+}
+
+model Project {
+  id        String     @id @default(cuid())
+  name      String
+  client    String?
+  createdAt DateTime   @default(now())
+  documents Document[]
+  reviews   Review[]
+}
+
+model Document {
+  id            String       @id @default(cuid())
+  projectId     String
+  project       Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  kind          DocumentKind
+  originalName  String
+  storedPath    String // relative to DATA_DIR
+  sizeBytes     Int
+  createdAt     DateTime     @default(now())
+  vendorReviews Review[]     @relation("VendorDoc")
+  dbReviews     Review[]     @relation("DesignBasisDoc")
+}
+
+model Review {
+  id               String        @id @default(cuid())
+  projectId        String
+  project          Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  vendorDocId      String
+  vendorDoc        Document      @relation("VendorDoc", fields: [vendorDocId], references: [id])
+  designBasisDocId String?
+  designBasisDoc   Document?     @relation("DesignBasisDoc", fields: [designBasisDocId], references: [id])
+  equipmentType    String
+  context          String?
+  docNumber        String?
+  status           ReviewStatus  @default(QUEUED)
+  progress         Float         @default(0)
+  message          String?
+  error            String?
+  aiJobId          String?
+  suggestedCode    String?
+  finalCode        String?
+  summary          String?
+  warnings         Json?
+  rawFindings      Json?
+  observations     Json?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  completedAt      DateTime?
+  pages            Page[]
+  facts            Fact[]
+  requirements     Requirement[]
+  findings         Finding[]
+}
+
+model Page {
+  id               String  @id @default(cuid())
+  reviewId         String
+  review           Review  @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  pageNo           Int
+  pageType         String
+  title            String?
+  drawingNumber    String?
+  revision         String?
+  imageFile        String?
+  existingComments Json?
+  listedDocuments  Json?
+
+  @@unique([reviewId, pageNo])
+}
+
+model Fact {
+  id          String  @id @default(cuid())
+  reviewId    String
+  review      Review  @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  parameter   String
+  label       String
+  rawValue    String
+  display     String
+  comparator  String?
+  value       Float?
+  valueMax    Float?
+  tolerance   Float?
+  unit        String?
+  condition   String?
+  quote       String?
+  placeholder Boolean @default(false)
+  unitProblem String?
+  pageNo      Int
+  pageType    String
+
+  @@index([reviewId, parameter])
+}
+
+model Requirement {
+  id        String  @id @default(cuid())
+  reviewId  String
+  review    Review  @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  parameter String
+  label     String
+  rawValue  String
+  display   String
+  clause    String?
+  pageNo    Int
+  mandatory Boolean @default(true)
+}
+
+model Finding {
+  id           String        @id @default(cuid())
+  reviewId     String
+  review       Review        @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  slNo         Int
+  category     String
+  severity     Severity
+  title        String
+  comment      String        @db.Text
+  required     String        @db.Text
+  pages        Int[]
+  references   String[]
+  sourceIds    String[]
+  origin       String        @default("AI") // AI | MANUAL
+  status       FindingStatus @default(DRAFT)
+  edited       Boolean       @default(false)
+  reviewerNote String?       @db.Text
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([reviewId, slNo])
+}
