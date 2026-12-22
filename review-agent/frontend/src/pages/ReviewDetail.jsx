@@ -132,7 +132,7 @@ export default function ReviewDetail() {
                 <span className="text-slate-500">{review.pages.length} pages · {review.facts.length} values read</span>
               </div>
               {review.warnings?.length > 0 && (
-                <details className="mt-3 text-xs text-amber-800">
+                <details open className="mt-3 text-xs text-amber-800">
                   <summary className="cursor-pointer">{review.warnings.length} warning(s) during processing</summary>
                   <ul className="mt-1 list-disc pl-5">{review.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>
                 </details>

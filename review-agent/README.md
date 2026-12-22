@@ -35,7 +35,9 @@ The AI service runs the review pipeline:
    (`checks.py`). Numbers are never compared by the model.
 4. **Write CRS**: Gemini merges related findings into owner's-engineer style comments
    ("[IN] [Mandatory] … Required: …") and suggests a review code (A–E). A safety net guarantees that
-   no mandatory finding is dropped by the writer.
+   no mandatory finding is dropped or downgraded by the writer, and that the code matches the comments.
+   If some pages could not be read, the review is marked **INCOMPLETE** and "not submitted" / "not stated"
+   findings are listed as warnings instead of comments; if no page could be read, the review fails.
 5. **Reviewer**: in the UI the engineer accepts / rejects / edits each comment, adds their own, sets
    the final code and downloads the CRS as Excel.
 

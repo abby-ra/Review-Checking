@@ -107,7 +107,7 @@ reviews.patch('/:id', async (req, res) => {
   if (finalCode && !['A', 'B', 'C', 'D', 'E'].includes(finalCode)) return res.status(400).json({ error: 'Invalid code' });
   const r = await prisma.review.update({
     where: { id: req.params.id },
-    data: { finalCode: finalCode ?? undefined, docNumber: docNumber ?? undefined, context: context ?? undefined },
+    data: { finalCode: finalCode === undefined ? undefined : finalCode || null, docNumber: docNumber ?? undefined, context: context ?? undefined },
   });
   res.json(r);
 });
@@ -122,8 +122,24 @@ reviews.post('/:id/rerun', async (req, res) => {
 });
 
 reviews.delete('/:id', async (req, res) => {
-  await prisma.review.delete({ where: { id: req.params.id } });
-  fs.rmSync(path.join(config.dataDir, 'pages', req.params.id), { recursive: true, force: true });
+  const { id } = req.params;
+  // delete the review and any uploaded document no other review uses, then their files
+  const orphans = await prisma.$transaction(async (tx) => {
+    const r = await tx.review.delete({ where: { id } });
+    const docs = await tx.document.findMany({
+      where: {
+        id: { in: [r.vendorDocId, r.designBasisDocId].filter(Boolean) },
+        vendorReviews: { none: {} }, dbReviews: { none: {} },
+      },
+    });
+    await tx.document.deleteMany({ where: { id: { in: docs.map((d) => d.id) } } });
+    return docs;
+  });
+  for (const p of [path.join('pages', id), ...orphans.map((d) => d.storedPath)]) {
+    try {
+      fs.rmSync(path.join(config.dataDir, p), { recursive: true, force: true });
+    } catch (e) { console.error(`could not delete ${p}:`, e.message); }
+  }
   res.status(204).end();
 });
 

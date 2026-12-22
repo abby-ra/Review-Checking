@@ -68,6 +68,9 @@ _DIMENSIONS = {
     "": ("count", 1.0),
 }
 
+# Impulse / making values are peak values by definition, but vendors often write plain 'kV' / 'kA'.
+_PEAK_BASE = {"kVp": "kV", "kAp": "kA"}
+
 PLACEHOLDER_PATTERNS = [
     r"^as\s*per\b", r"\bto\s*be\s*(confirmed|furnished|submitted|decided)\b", r"^tbd\b", r"^tba\b",
     r"^later\b", r"^will\s*be\b", r"^refer\b", r"^-+$", r"^n\.?a\.?$",
@@ -107,7 +110,15 @@ def is_placeholder(raw: str | None) -> bool:
     return any(re.search(p, s) for p in PLACEHOLDER_PATTERNS)
 
 
-_NUM = r"[-+]?\d+(?:[.,]\d+)?"
+# '4,000' and '1,05,000' use thousands separators; '0,3' and '6,5' use a decimal comma
+_THOUSANDS = r"[1-9]\d{0,2}(?:,\d{2,3})*,\d{3}(?!\d)(?:\.\d+)?"
+_NUM = rf"[-+]?(?:{_THOUSANDS}|\d+(?:[.,]\d+)?)"
+
+
+def _to_float(num: str) -> float:
+    if re.fullmatch(rf"[-+]?{_THOUSANDS}", num):
+        return float(num.replace(",", ""))
+    return float(num.replace(",", "."))
 
 
 def parse_raw_value(raw: str) -> dict[str, Any]:
@@ -122,13 +133,13 @@ def parse_raw_value(raw: str) -> dict[str, Any]:
     s = raw.strip().replace("≤", "<=").replace("≥", ">=").replace("</=", "<=").replace(">/=", ">=")
     s = s.replace("±", "+/-")
     low = s.lower()
-    nums = [float(n.replace(",", ".")) for n in re.findall(_NUM, s)]
+    nums = [_to_float(n) for n in re.findall(_NUM, s)]
     if not nums:
         return out
     m_tol = re.search(rf"({_NUM})\s*\+/-\s*({_NUM})", s)
     m_rng = re.search(rf"({_NUM})\s*(?:-|to|–)\s*({_NUM})", s)
     if m_tol:
-        out.update(comparator="=", value=float(m_tol.group(1)), tolerance=abs(float(m_tol.group(2))))
+        out.update(comparator="=", value=_to_float(m_tol.group(1)), tolerance=abs(_to_float(m_tol.group(2))))
     elif re.search(r"(<=|upto|up\s*to|max|not\s*more\s*than|less\s*than\s*or\s*equal)", low):
         out.update(comparator="<=", value=nums[0])
     elif re.search(r"(>=|min(imum)?\b|not\s*less\s*than|at\s*least)", low):
@@ -137,8 +148,8 @@ def parse_raw_value(raw: str) -> dict[str, Any]:
         out.update(comparator="<", value=nums[0])
     elif low.startswith(">") or "more than" in low or "greater than" in low:
         out.update(comparator=">", value=nums[0])
-    elif m_rng and float(m_rng.group(2)) > float(m_rng.group(1)):
-        out.update(comparator="range", value=float(m_rng.group(1)), value_max=float(m_rng.group(2)))
+    elif m_rng and _to_float(m_rng.group(2)) > _to_float(m_rng.group(1)):
+        out.update(comparator="range", value=_to_float(m_rng.group(1)), value_max=_to_float(m_rng.group(2)))
     else:
         out.update(comparator="=", value=nums[0])
     return out
@@ -193,6 +204,8 @@ def normalize_fact(fact: dict[str, Any], param_units: dict[str, str]) -> dict[st
     if unit_c == "" and target != "":
         # unit omitted: assume the catalog unit, but do not flag (GTP tables often put units in a column)
         return f
+    if convert(1.0, unit_c, target) is None and target in _PEAK_BASE:
+        target = _PEAK_BASE[target]      # same number, the 'peak' suffix was just left out
     factor_ok = convert(1.0, unit_c, target)
     if factor_ok is None:
         f["unit_problem"] = f"Unit '{f.get('unit')}' does not match the expected unit for this parameter ({target})."

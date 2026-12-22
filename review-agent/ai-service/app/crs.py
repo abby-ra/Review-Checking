@@ -1,7 +1,8 @@
 """LLM steps after the deterministic checks:
 1. judge text requirements of the design basis (e.g. 'suitable for single and three phase auto-reclosing')
 2. write the CRS: merge related raw findings + credible page observations into owner's-engineer comments
-A coverage safety net guarantees no MANDATORY raw finding is silently dropped by the writer.
+A safety net guarantees no MANDATORY raw finding is dropped or downgraded by the writer, and that the
+suggested code matches the comments.
 """
 from __future__ import annotations
 
@@ -30,9 +31,11 @@ For each requirement decide COMPLIES, DEVIATES, NOT_ADDRESSED (the submission sa
 Base every decision only on the offered values listed. Cite page numbers. Do not assume compliance."""
 
 
-def judge_text_requirements(llm: LLM, reqs: list[dict], facts: list[dict], start_id: int = 1) -> list[dict]:
+def judge_text_requirements(llm: LLM, reqs: list[dict], facts: list[dict],
+                            start_id: int = 1) -> tuple[list[dict], list[str]]:
+    """Returns (findings, warnings). Requirements the model could not judge become warnings."""
     if not reqs:
-        return []
+        return [], []
     offered = [{"parameter": f.get("parameter"), "label": f.get("label"), "value": f.get("raw_value"),
                 "unit": f.get("unit"), "condition": f.get("condition"), "page": f.get("page"),
                 "page_type": f.get("page_type")} for f in facts]
@@ -46,11 +49,17 @@ def judge_text_requirements(llm: LLM, reqs: list[dict], facts: list[dict], start
         tool_name="record_judgements", tool_description="Record a decision for every requirement.",
         schema=JUDGE_SCHEMA, max_tokens=8000)
     findings, n = [], start_id
+    judged: set[int] = set()
+    unclear: dict[int, str] = {}
     for res in out.get("results", []):
-        if res.get("status") not in ("DEVIATES", "NOT_ADDRESSED"):
-            continue
         i = res.get("req_index")
-        if not isinstance(i, int) or not 0 <= i < len(reqs):
+        if not isinstance(i, int) or not 0 <= i < len(reqs) or i in judged:
+            continue
+        if res.get("status") not in ("COMPLIES", "DEVIATES", "NOT_ADDRESSED"):
+            unclear[i] = res.get("explanation", "")
+            continue
+        judged.add(i)
+        if res["status"] == "COMPLIES":
             continue
         r = reqs[i]
         ref = f"Design basis {r.get('clause') or ''} (p.{r.get('page')})"
@@ -63,9 +72,16 @@ def judge_text_requirements(llm: LLM, reqs: list[dict], facts: list[dict], start
             "observation": f"{ref} requires: {r.get('text_value') or r.get('raw_value')}. {res.get('explanation', '')}",
             "required": f"Confirm compliance with {ref.split(' (')[0]} and revise the documents.",
             "pages": res.get("pages", []), "evidence": [], "references": [ref],
+            "absence": res["status"] == "NOT_ADDRESSED",
         })
         n += 1
-    return findings
+    warnings = []
+    for i, r in enumerate(reqs):
+        if i not in judged:
+            text = (f"Check manually: design basis {r.get('clause') or ''} (p.{r.get('page')}) "
+                    f"'{r.get('text_value') or r.get('raw_value')}' could not be judged. {unclear.get(i, '')}")
+            warnings.append(" ".join(text.split()))
+    return findings, warnings
 
 
 CRS_SCHEMA = {
@@ -116,15 +132,33 @@ def write_crs(llm: LLM, raw: list[dict], observations: list[dict], page_index: l
                         content=[text_block(json.dumps(payload, ensure_ascii=False))],
                         tool_name="write_crs", tool_description="Write the CRS comments.",
                         schema=CRS_SCHEMA, max_tokens=16000)
-    return ensure_coverage(out, raw)
+    return finalize_code(ensure_coverage(out, raw))
 
 
 def ensure_coverage(out: dict, raw: list[dict]) -> dict:
-    """Append any MANDATORY raw finding the writer did not cover, unchanged."""
+    """Append any MANDATORY raw finding the writer did not cover; undo any downgrade to ADVISORY."""
+    mandatory = {f["id"] for f in raw if f["severity"] == "MANDATORY"}
+    for c in out.get("comments", []):
+        if mandatory & set(c.get("source_ids", [])):
+            c["severity"] = "MANDATORY"
     covered = {sid for c in out.get("comments", []) for sid in c.get("source_ids", [])}
     for f in raw:
         if f["severity"] == "MANDATORY" and f["id"] not in covered:
             out.setdefault("comments", []).append(raw_to_comment(f))
+    return out
+
+
+def finalize_code(out: dict) -> dict:
+    """The suggested code may not be more favourable than the comments allow."""
+    comments, code = out.get("comments", []), out.get("suggested_code")
+    if any(c.get("severity") == "MANDATORY" for c in comments):
+        fixed = code if code in ("C", "E") else "C"
+    else:
+        fixed = "B" if comments and code == "A" else code
+    if fixed != code:
+        out["suggested_code"] = fixed
+        out["summary"] = (f"{out.get('summary') or ''} Suggested code changed from {code or 'none'} to {fixed} "
+                          f"to match the comments.").strip()
     return out
 
 

@@ -2,6 +2,8 @@
 
 Each raw finding:
   {id, category, severity, parameter, title, observation, required, pages, evidence, references}
+"absence": True marks findings that say something is NOT in the submission; they are only
+reliable when every page could be read.
 categories: CONSISTENCY, UNIT, NOT_STATED, DESIGN_BASIS, MISSING_DOCUMENT
 """
 from __future__ import annotations
@@ -169,6 +171,7 @@ def check_required_parameters(facts: list[dict], cat: dict, ids: _Ids) -> list[d
             "required": f"State the guaranteed {lc_first(label)}" + (f" in {p['unit']}" if p.get("unit") else "")
                         + " in the GTP.",
             "pages": sorted({f["page"] for f in fs}), "evidence": [_ev(f) for f in fs], "references": [],
+            "absence": True,
         })
     return out
 
@@ -189,7 +192,7 @@ def check_documents(pages: list[dict], cat: dict, ids: _Ids) -> list[dict]:
                 "title": f"{req['label']} not submitted",
                 "observation": f"The submission does not include the {lc_first(req['label'])}.",
                 "required": f"Submit the {lc_first(req['label'])} for review.",
-                "pages": [], "evidence": [], "references": [],
+                "pages": [], "evidence": [], "references": [], "absence": True,
             })
 
     # drawings listed on a drawing list but not included in the PDF
@@ -208,7 +211,7 @@ def check_documents(pages: list[dict], cat: dict, ids: _Ids) -> list[dict]:
                 "observation": f"The drawing list (p.{p['page']}) lists {d.get('number')} '{d.get('title', '')}', "
                                f"but this drawing is not in the submission.",
                 "required": f"Submit drawing {d.get('number')} or correct the drawing list.",
-                "pages": [p["page"]], "evidence": [], "references": [],
+                "pages": [p["page"]], "evidence": [], "references": [], "absence": True,
             })
     return out
 
@@ -264,7 +267,7 @@ def check_design_basis(facts: list[dict], reqs: list[dict], cat: dict, ids: _Ids
                 "title": f"{label}: requirement not addressed",
                 "observation": f"{ref} requires {lc_first(label)} {fmt(r)}. The submission does not state a value.",
                 "required": f"State the guaranteed {lc_first(label)} and confirm compliance with {ref.split(' (')[0]}.",
-                "pages": [], "evidence": [], "references": [ref],
+                "pages": [], "evidence": [], "references": [ref], "absence": True,
             })
             continue
         bad = [f for f in offered if evaluate(r, f) is False]

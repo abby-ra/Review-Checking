@@ -12,6 +12,10 @@ from google.genai import types
 
 log = logging.getLogger(__name__)
 
+# Rate limits (429) and temporary server errors are retried by the SDK: about 5, 10, 20, 40 s apart.
+RETRY_OPTIONS = types.HttpRetryOptions(
+    attempts=5, initial_delay=5.0, max_delay=60.0, http_status_codes=[408, 429, 500, 502, 503, 504])
+
 
 class LLM(Protocol):
     def call_tool(self, *, system: str, content: list[dict], tool_name: str,
@@ -33,7 +37,7 @@ class GeminiClient:
             raise RuntimeError("GEMINI_API_KEY is not set for the AI service")
 
         self.model = model or os.getenv("GEMINI_MODEL", "gemini-helium")
-        self._client = genai.Client(api_key=key)
+        self._client = genai.Client(api_key=key, http_options=types.HttpOptions(retry_options=RETRY_OPTIONS))
 
     def call_tool(self, *, system: str, content: list[dict], tool_name: str,
                   tool_description: str, schema: dict, max_tokens: int = 8000) -> dict:
